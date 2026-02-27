@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Question 😄</title>
+  <style>
+    :root{
+      --bg1:#0b1020;
+      --bg2:#141a33;
+      --card:#0f1630cc;
+      --text:#eaf0ff;
+      --muted:#aab6ffcc;
+      --yes:#38d39f;
+      --no:#ff5c7a;
+      --shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 800px at 20% 10%, #2b3cff22, transparent 60%),
+        radial-gradient(1000px 700px at 80% 20%, #ff3b7a22, transparent 60%),
+        linear-gradient(160deg, var(--bg1), var(--bg2));
+      overflow:hidden;
+    }
+
+    .card{
+      width:min(720px, 92vw);
+      padding:28px 22px;
+      background:var(--card);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:22px;
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(10px);
+      position:relative;
+    }
+
+    h1{
+      margin:0 0 8px;
+      font-size:clamp(28px, 5vw, 44px);
+      letter-spacing:.2px;
+    }
+    p{
+      margin:0 0 18px;
+      color:var(--muted);
+      line-height:1.4;
+    }
+
+    .arena{
+      position:relative;
+      height:220px;
+      border-radius:18px;
+      border:1px dashed rgba(255,255,255,.12);
+      background: rgba(255,255,255,.03);
+      overflow:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      margin-top:14px;
+    }
+
+    .btn{
+      border:none;
+      cursor:pointer;
+      font-size:18px;
+      padding:14px 26px;
+      border-radius:999px;
+      font-weight:700;
+      transition: transform 200ms ease, box-shadow 200ms ease, filter 200ms ease;
+      box-shadow: 0 12px 26px rgba(0,0,0,.35);
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active{ transform: scale(.98); }
+
+    .yes{
+      background: linear-gradient(135deg, #45f7b5, var(--yes));
+      color:#052016;
+    }
+    .yes:hover{ filter: brightness(1.05); }
+
+    /* "No" button now uses bounce animation */
+    .no{
+      position:absolute;
+      left:50%;
+      top:56%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(135deg, #ff7a92, var(--no));
+      color:#2b0010;
+      touch-action: manipulation;
+
+      /* We will animate using keyframes on a helper class */
+      will-change: left, top, transform;
+    }
+
+    /* BOUNCY DODGE keyframes:
+       - Overshoot a bit, bounce back, settle.
+       We'll feed --sx/--sy (start) and --ex/--ey (end) as CSS vars (px). */
+    @keyframes bouncyDodge {
+      0% {
+        left: var(--sx);
+        top:  var(--sy);
+        transform: rotate(var(--sr)) scale(1);
+      }
+      55% {
+        /* overshoot beyond end a little */
+        left: calc(var(--ex) + (var(--ox)));
+        top:  calc(var(--ey) + (var(--oy)));
+        transform: rotate(var(--er)) scale(1.10);
+      }
+      78% {
+        /* bounce back past end slightly */
+        left: calc(var(--ex) - (var(--ox) * 0.45));
+        top:  calc(var(--ey) - (var(--oy) * 0.45));
+        transform: rotate(calc(var(--er) * 0.6)) scale(0.98);
+      }
+      92% {
+        left: calc(var(--ex) + (var(--ox) * 0.18));
+        top:  calc(var(--ey) + (var(--oy) * 0.18));
+        transform: rotate(calc(var(--er) * 0.85)) scale(1.02);
+      }
+      100% {
+        left: var(--ex);
+        top:  var(--ey);
+        transform: rotate(var(--er)) scale(1);
+      }
+    }
+
+    .dodge{
+      animation: bouncyDodge 520ms cubic-bezier(.2,.9,.2,1) both;
+    }
+
+    .hint{
+      margin-top:10px;
+      font-size:14px;
+      opacity:.75;
+    }
+
+    .result{
+      display:none;
+      text-align:center;
+      padding:20px 10px 8px;
+    }
+    .result h2{
+      margin:10px 0 8px;
+      font-size:clamp(22px, 4.2vw, 34px);
+    }
+    .loveGlow{
+      text-shadow: 0 0 12px rgba(255,100,160,.55),
+                   0 0 30px rgba(255,100,160,.35);
+      animation: popIn 700ms ease both;
+    }
+    @keyframes popIn{
+      from{ opacity:0; transform: translateY(10px) scale(.98); }
+      to  { opacity:1; transform: translateY(0) scale(1); }
+    }
+
+    .heart{
+      position:fixed;
+      left:50%;
+      top:80%;
+      width:14px;
+      height:14px;
+      transform: translate(-50%, -50%) rotate(45deg);
+      background: #ff4b7d;
+      opacity:.9;
+      pointer-events:none;
+      filter: drop-shadow(0 10px 20px rgba(255,75,125,.35));
+      animation: floatUp 2.2s ease-in forwards;
+    }
+    .heart::before,
+    .heart::after{
+      content:"";
+      position:absolute;
+      width:14px;
+      height:14px;
+      background:#ff4b7d;
+      border-radius:50%;
+    }
+    .heart::before{ left:-7px; top:0; }
+    .heart::after{ left:0; top:-7px; }
+
+    @keyframes floatUp{
+      0%   { transform: translate(-50%, -50%) rotate(45deg) scale(1); opacity:.9; }
+      100% { transform: translate(calc(-50% + var(--dx)), calc(-50% - 260px)) rotate(45deg) scale(1.4);
+             opacity:0; }
+    }
+
+    .footer{
+      margin-top:14px;
+      font-size:12px;
+      opacity:.55;
+      text-align:center;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card" id="card">
+    <div id="questionView">
+      <h1>Are u mental?</h1>
+      <p>Choose one option 😄</p>
+
+      <div class="arena" id="arena">
+        <button class="btn yes" id="yesBtn">Yes</button>
+        <button class="btn no" id="noBtn" aria-label="No button">No</button>
+      </div>
+
+      <div class="hint">Tip: Try clicking “No” 😅</div>
+    </div>
+
+    <div class="result" id="resultView">
+      <h2 class="loveGlow">Thats why you are Aniks pagli bestie</h2>
+      <p class="loveGlow">💖💖💖</p>
+      <div class="footer">Made with love 😌</div>
+    </div>
+  </div>
+
+  <script>
+    const arena = document.getElementById("arena");
+    const noBtn  = document.getElementById("noBtn");
+    const yesBtn = document.getElementById("yesBtn");
+
+    const questionView = document.getElementById("questionView");
+    const resultView   = document.getElementById("resultView");
+
+    let isDodging = false;
+
+    function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+
+    // Get current left/top in px (even if previously centered)
+    function getCurrentPos() {
+      const a = arena.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+      return {
+        x: b.left - a.left,
+        y: b.top  - a.top
+      };
+    }
+
+    function randomTargetPos() {
+      const a = arena.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+      const pad = 14;
+
+      const maxX = a.width  - b.width  - pad * 2;
+      const maxY = a.height - b.height - pad * 2;
+
+      const x = pad + Math.random() * Math.max(0, maxX);
+      const y = pad + Math.random() * Math.max(0, maxY);
+
+      return { x, y };
+    }
+
+    function bouncyMoveNoButton() {
+      if (isDodging) return;
+      isDodging = true;
+
+      // Ensure the button is in px coordinates (not 50% translate)
+      const cur = getCurrentPos();
+
+      // Set current as explicit px so animation uses px values
+      noBtn.style.left = cur.x + "px";
+      noBtn.style.top  = cur.y + "px";
+      noBtn.style.transform = `rotate(0deg)`;
+
+      const next = randomTargetPos();
+
+      // Small overshoot vector (random direction), to create dodge feeling
+      const ox = (Math.random() * 34 + 16) * (Math.random() < 0.5 ? -1 : 1);
+      const oy = (Math.random() * 34 + 16) * (Math.random() < 0.5 ? -1 : 1);
+
+      // Random rotation on settle
+      const endRot = (Math.random() * 18 - 9).toFixed(1) + "deg";
+
+      // Feed CSS vars for keyframes
+      noBtn.style.setProperty("--sx", cur.x + "px");
+      noBtn.style.setProperty("--sy", cur.y + "px");
+      noBtn.style.setProperty("--ex", next.x + "px");
+      noBtn.style.setProperty("--ey", next.y + "px");
+
+      noBtn.style.setProperty("--ox", ox.toFixed(0) + "px");
+      noBtn.style.setProperty("--oy", oy.toFixed(0) + "px");
+
+      noBtn.style.setProperty("--sr", "0deg");
+      noBtn.style.setProperty("--er", endRot);
+
+      // Restart animation reliably
+      noBtn.classList.remove("dodge");
+      void noBtn.offsetWidth; // reflow
+      noBtn.classList.add("dodge");
+
+      const onEnd = () => {
+        // Snap to final position (avoid subpixel drift)
+        noBtn.style.left = next.x + "px";
+        noBtn.style.top  = next.y + "px";
+        noBtn.style.transform = `rotate(${endRot})`;
+
+        noBtn.classList.remove("dodge");
+        noBtn.removeEventListener("animationend", onEnd);
+        isDodging = false;
+      };
+
+      noBtn.addEventListener("animationend", onEnd);
+    }
+
+    // Dodge when user hovers/taps/tries to click
+    ["pointerenter", "pointerdown", "mouseenter", "touchstart"].forEach(evt => {
+      noBtn.addEventListener(evt, (e) => {
+        e.preventDefault();
+        bouncyMoveNoButton();
+      }, { passive: false });
+    });
+
+    // Extra safety: if clicked, still dodge
+    noBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      bouncyMoveNoButton();
+    });
+
+    // YES shows the love message + heart effect
+    yesBtn.addEventListener("click", () => {
+      questionView.style.display = "none";
+      resultView.style.display = "block";
+      burstHearts(28);
+      startHeartRain(1800);
+    });
+
+    // Hearts
+    function spawnHeart() {
+      const h = document.createElement("div");
+      h.className = "heart";
+
+      const x = Math.random() * window.innerWidth;
+      const y = window.innerHeight * (0.70 + Math.random() * 0.25);
+      const dx = (Math.random() * 240 - 120).toFixed(0) + "px";
+      const size = (10 + Math.random() * 12).toFixed(0) + "px";
+
+      h.style.left = x + "px";
+      h.style.top = y + "px";
+      h.style.setProperty("--dx", dx);
+      h.style.width = size;
+      h.style.height = size;
+
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 2300);
+    }
+
+    function burstHearts(n=20){
+      for(let i=0;i<n;i++){
+        setTimeout(spawnHeart, i * 35);
+      }
+    }
+
+    function startHeartRain(durationMs=1500){
+      const start = Date.now();
+      const timer = setInterval(() => {
+        spawnHeart();
+        if(Date.now() - start > durationMs) clearInterval(timer);
+      }, 90);
+    }
+
+    // Place No once at start (bouncy move from center)
+    setTimeout(() => {
+      // Set it roughly center first, then dodge so it looks alive
+      const a = arena.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+      noBtn.style.left = (a.width/2 - b.width/2) + "px";
+      noBtn.style.top  = (a.height/2 - b.height/2) + "px";
+      noBtn.style.transform = "rotate(0deg)";
+      bouncyMoveNoButton();
+    }, 120);
+  </script>
+</body>
+</html>
